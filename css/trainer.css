@@ -105,6 +105,142 @@
   }
 }
 
+/* Save-selected modal: keep the window centred while allowing a taller
+   content (expanded list) to scroll inside the viewport. */
+.save-modal {
+  align-items: flex-start;
+  overflow-y: auto;
+}
+
+.save-modal .modal-content {
+  margin-block: auto;
+}
+
+/* Heading row: title, selected-sentences counter and the expand/collapse icon */
+.save-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.save-modal-header h3 {
+  margin-bottom: 0;
+}
+
+.save-selected-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.save-selected-count.is-empty {
+  color: var(--text-muted);
+}
+
+.save-modal .save-selected-toggle-btn {
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-elevated-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.save-modal .save-selected-toggle-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.save-selected-toggle-btn svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--transition);
+}
+
+.save-selected-toggle-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* Expandable list of selected sentences, styled like the #listModal content
+   but fitted to the (narrower) save-modal width. */
+.save-selected-panel {
+  width: 100%;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.save-selected-panel .list-page {
+  max-width: 100%;
+  padding: 0;
+}
+
+.save-selected-panel .list-header {
+  margin-bottom: 12px;
+}
+
+.save-selected-panel .controls .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.save-selected-panel .sentences-list {
+  max-height: 38vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.save-selected-panel .sentence-item {
+  flex-shrink: 0;
+  cursor: default;
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.save-selected-panel .sentence-item:hover {
+  transform: none;
+}
+
+.save-selected-panel .sentence-text {
+  min-width: 0;
+}
+
+.save-selected-panel .empty-state {
+  padding: 16px 8px;
+}
+
+.save-selected-panel .favorite-icon {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--warning);
+  cursor: pointer;
+}
+
+.save-selected-panel .favorite-icon:hover {
+  transform: scale(1.15);
+}
+
 #trainer {
   width: auto;
   max-width: none;

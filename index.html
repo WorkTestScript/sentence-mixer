@@ -148,12 +148,35 @@
 
     <div class="save-modal modal">
         <div class="modal-content">
-            <h3>Зберегти вибрані речення</h3>
+            <div class="save-modal-header">
+                <h3>Зберегти вибрані речення</h3>
+                <span id="save-selected-count" class="save-selected-count" aria-label="Кількість вибраних речень">0</span>
+                <button id="save-selected-toggle-btn" class="save-selected-toggle-btn" type="button" aria-expanded="false" aria-controls="save-selected-panel" title="Показати вибрані речення">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+            </div>
             <input type="text" id="file-name" placeholder="File name">
             <div class="modal-control">
                 <button class="close-modal-btn" type="button">Скасувати</button>
                 <button id="clear-selected-btn" type="button">Очистити</button>
                 <button id="save-selected-to-file-btn" type="button" data-storage="saveSelected">Зберегти</button>
+            </div>
+
+            <div id="save-selected-panel" class="save-selected-panel" hidden>
+                <div class="list-page">
+                    <header class="list-header">
+                        <div class="controls">
+                            <button id="save-selected-language" class="btn" type="button">Show Ukrainian</button>
+                            <div class="search-container">
+                                <input type="text" id="save-selected-search" placeholder="Пошук речень..." autocomplete="off">
+                            </div>
+                        </div>
+                    </header>
+
+                    <main>
+                        <ul id="save-selected-sentences-list" class="sentences-list"></ul>
+                    </main>
+                </div>
             </div>
         </div>
     </div>

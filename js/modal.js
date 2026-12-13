@@ -62,7 +62,10 @@
     infoModal._timer = setTimeout(closeInformationModal, 1200)
   }
 
-  const showSaveModal = () => showModal($(".save-modal"))
+  const showSaveModal = () => {
+    resetSavePreview()
+    showModal($(".save-modal"))
+  }
   const showClearSelectedModal = () => {
     const saved = readStorage(STORAGE_KEYS.saved)
     if (!saved.length) {
@@ -126,6 +129,143 @@
     }
   }
 
+  /* ---------- Save modal: selected sentences preview ---------- */
+
+  const SAVE_PREVIEW_HEART_ICON =
+    '<svg viewBox="0 0 24 24" width="1em" height="1em" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>'
+  const SAVE_PREVIEW_SPEAKER_ICON =
+    '<div class="speaker-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg></div>'
+
+  const savePreviewState = {
+    language: "en",
+    query: "",
+    open: false,
+  }
+
+  function getSavePreviewElements() {
+    return {
+      list: document.getElementById("save-selected-sentences-list"),
+      panel: document.getElementById("save-selected-panel"),
+      count: document.getElementById("save-selected-count"),
+      toggle: document.getElementById("save-selected-toggle-btn"),
+      languageBtn: document.getElementById("save-selected-language"),
+      search: document.getElementById("save-selected-search"),
+    }
+  }
+
+  function updateSavePreviewCount(saved = readStorage(STORAGE_KEYS.saved)) {
+    const { count } = getSavePreviewElements()
+    if (!count) return
+    count.textContent = saved.length
+    count.classList.toggle("is-empty", saved.length === 0)
+  }
+
+  function setSavePreviewOpen(open) {
+    const { panel, toggle } = getSavePreviewElements()
+    if (!panel || !toggle) return
+    savePreviewState.open = open
+    panel.hidden = !open
+    toggle.setAttribute("aria-expanded", String(open))
+    toggle.title = open ? "Згорнути список" : "Показати вибрані речення"
+  }
+
+  function removeSentenceFromSaved(sentence) {
+    const saved = readStorage(STORAGE_KEYS.saved)
+    const index = saved.findIndex((item) => item.en === sentence.en && item.ua === sentence.ua)
+    if (index === -1) return
+    saved.splice(index, 1)
+    writeStorage(STORAGE_KEYS.saved, saved)
+    window.dispatchEvent(new Event("saveSelectedChanged"))
+  }
+
+  function renderSaveSelectedPreview() {
+    const { list } = getSavePreviewElements()
+    if (!list) return
+
+    const saved = readStorage(STORAGE_KEYS.saved)
+    updateSavePreviewCount(saved)
+
+    const query = savePreviewState.query
+    const matchesQuery = (sentence) =>
+      !query ||
+      [sentence.en, sentence.ua, sentence.example].some((value) =>
+        String(value || "").toLowerCase().includes(query)
+      )
+
+    const items = saved
+      .map((sentence, index) => ({ sentence, index }))
+      .filter(({ sentence }) => matchesQuery(sentence))
+
+    list.innerHTML = ""
+
+    if (!saved.length) {
+      const empty = document.createElement("li")
+      empty.className = "empty-state"
+      empty.textContent = "Список вибраних порожній."
+      list.appendChild(empty)
+      return
+    }
+
+    if (!items.length) {
+      const empty = document.createElement("li")
+      empty.className = "empty-state"
+      empty.textContent = "Нічого не знайдено."
+      list.appendChild(empty)
+      return
+    }
+
+    items.forEach(({ sentence, index }) => {
+      const li = document.createElement("li")
+      li.className = "sentence-item"
+
+      const indexItem = document.createElement("span")
+      indexItem.className = "index-item"
+      indexItem.textContent = index + 1
+
+      const text = document.createElement("span")
+      text.className = "sentence-text"
+      text.textContent = sentence[savePreviewState.language] || sentence.en || ""
+
+      const voiceButton = document.createElement("button")
+      voiceButton.type = "button"
+      voiceButton.className = "sentence-voice-btn"
+      voiceButton.title = "Проголосити"
+      voiceButton.innerHTML = SAVE_PREVIEW_SPEAKER_ICON
+
+      const favorite = document.createElement("button")
+      favorite.type = "button"
+      favorite.className = "favorite-icon active"
+      favorite.title = "Прибрати з вибраного"
+      favorite.innerHTML = SAVE_PREVIEW_HEART_ICON
+
+      li.append(indexItem, text, voiceButton, favorite)
+
+      voiceButton.addEventListener("click", (event) => {
+        event.stopPropagation()
+        if (typeof voiceEngine !== "undefined" && voiceEngine) voiceEngine.speak(sentence.en)
+      })
+
+      favorite.addEventListener("click", (event) => {
+        event.stopPropagation()
+        removeSentenceFromSaved(sentence)
+      })
+
+      list.appendChild(li)
+    })
+  }
+
+  function resetSavePreview() {
+    const { panel, search, languageBtn } = getSavePreviewElements()
+    if (!panel) return
+    savePreviewState.language = "en"
+    savePreviewState.query = ""
+    if (search) search.value = ""
+    if (languageBtn) languageBtn.textContent = "Show Ukrainian"
+    setSavePreviewOpen(false)
+    renderSaveSelectedPreview()
+  }
+
+  window.addEventListener("saveSelectedChanged", renderSaveSelectedPreview)
   window.addEventListener("saveSelectedChanged", updateSaveSelectedButtonState)
   window.addEventListener("saveSelectedChanged", updateSelectedListLoadButton)
   window.addEventListener("storage", (e) => {
@@ -546,6 +686,24 @@
     $("#copy-list-json-btn")?.addEventListener("click", handleCopyListJson)
     // Refresh "Зберегти" state each time the save modal opens (list may have changed since page load)
     $(".save-selected-open-modal")?.addEventListener("click", updateSaveSelectedButtonState)
+
+    const savePreviewToggle = $("#save-selected-toggle-btn")
+    savePreviewToggle?.addEventListener("click", () => setSavePreviewOpen(!savePreviewState.open))
+
+    const savePreviewLanguage = $("#save-selected-language")
+    savePreviewLanguage?.addEventListener("click", () => {
+      savePreviewState.language = savePreviewState.language === "en" ? "ua" : "en"
+      savePreviewLanguage.textContent = savePreviewState.language === "en" ? "Show Ukrainian" : "Show English"
+      renderSaveSelectedPreview()
+    })
+
+    const savePreviewSearch = $("#save-selected-search")
+    savePreviewSearch?.addEventListener("input", () => {
+      savePreviewState.query = savePreviewSearch.value.trim().toLowerCase()
+      renderSaveSelectedPreview()
+    })
+
+    renderSaveSelectedPreview()
   })
 
   /* ---------- Wire up event listeners ---------- */
@@ -636,5 +794,6 @@
     document.addEventListener("DOMContentLoaded", updateSaveSelectedButtonState)
   } else {
     updateSaveSelectedButtonState()
+    renderSaveSelectedPreview()
   }
 })()
