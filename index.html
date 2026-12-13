@@ -26,13 +26,7 @@
     </nav>
 
     <main id="trainer">
-        <button id="trainerVoiceBtn" class="trainer-corner-btn" title="Проголосити">
-            <div class="speaker-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-            </div>
-        </button>
         <button id="settings-btn" class="trainer-corner-btn settings-btn" title="Налаштування">⚙️</button>
-        <button id="trainer-repeat-btn" class="trainer-corner-btn" title="Повторити">+</button>
 
         <h2 id="sentence">Додайте список</h2>
 
@@ -41,7 +35,6 @@
                 <span id="sentence-count"></span>
             </div>
             <div class="answer-row">
-                <button id="skip-btn">Пропустити</button>
                 <div class="input-column">
                     <div class="input-wrapper">
                         <div id="input-overlay" class="input-overlay"></div>
@@ -51,8 +44,17 @@
                         </button>
                     </div>
                 </div>
+                <div class="action-buttons">
+                    <button id="skip-btn">Пропустити</button>
+                    <button id="trainer-repeat-btn" class="trainer-corner-btn" title="Повторити">+</button>
+                    <button id="trainerVoiceBtn" class="trainer-corner-btn" title="Проголосити">
+                        <div class="speaker-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+                        </div>
+                    </button>
+                    <button id="hint-btn">Підказка</button>
+                </div>
                 <div id="spoken-line" class="spoken-line" aria-live="polite"></div>
-                <button id="hint-btn">Підказка</button>
             </div>
         </div>
 
@@ -150,8 +152,8 @@
         <div class="modal-content">
             <div class="save-modal-header">
                 <h3>Зберегти вибрані речення</h3>
-                <span id="save-selected-count" class="save-selected-count" aria-label="Кількість вибраних речень">0</span>
-                <button id="save-selected-toggle-btn" class="save-selected-toggle-btn" type="button" aria-expanded="false" aria-controls="save-selected-panel" title="Показати вибрані речення">
+                <span id="save-selected-count" class="save-selected-count" aria-label="Кількість вибраних речень" aria-live="polite">0</span>
+                <button id="save-selected-toggle-btn" class="save-selected-toggle-btn" type="button" aria-expanded="false" aria-controls="save-selected-panel" aria-label="Показати вибрані речення" title="Показати вибрані речення">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 </button>
             </div>

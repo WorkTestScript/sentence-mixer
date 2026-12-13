@@ -583,28 +583,21 @@ function toggleVoiceRecording() {
   }
 }
 
-// Create the ignore punctuation icon element
+// Create the ignore punctuation button (same look as the corner buttons)
 const createIgnorePunctuationIcon = () => {
-  const iconContainer = document.createElement("div")
-  iconContainer.id = "ignore-punctuation-icon"
-  iconContainer.className = ignorePunctuation ? "active" : ""
-  iconContainer.innerHTML = ".!?"
-  iconContainer.title = ignorePunctuation
+  const button = document.createElement("button")
+  button.type = "button"
+  button.id = "ignore-punctuation-icon"
+  button.className = ignorePunctuation ? "trainer-corner-btn active" : "trainer-corner-btn"
+  button.textContent = ".!?"
+  button.setAttribute("aria-pressed", String(ignorePunctuation))
+  button.title = ignorePunctuation
     ? "Ігнорування знаків пунктуації увімкнено"
     : "Ігнорування знаків пунктуації вимкнено"
-  iconContainer.style.position = "absolute"
-  iconContainer.style.top = "10px"
-  iconContainer.style.left = "10px"
-  iconContainer.style.cursor = "pointer"
-  iconContainer.style.fontSize = "16px"
-  iconContainer.style.padding = "5px"
-  iconContainer.style.borderRadius = "4px"
-  iconContainer.style.backgroundColor = "transparent"
-  iconContainer.style.border = "1px solid var(--dark-color)"
 
-  iconContainer.addEventListener("click", toggleIgnorePunctuation)
+  button.addEventListener("click", toggleIgnorePunctuation)
 
-  return iconContainer
+  return button
 }
 
 // Toggle the ignore punctuation feature
@@ -612,14 +605,14 @@ function toggleIgnorePunctuation() {
   ignorePunctuation = !ignorePunctuation
   localStorage.setItem("ignorePunctuation", JSON.stringify(ignorePunctuation))
 
-  const icon = document.getElementById("ignore-punctuation-icon")
-  if (icon) {
-    icon.className = ignorePunctuation ? "active" : ""
-    icon.innerHTML = ".!?"
-    icon.title = ignorePunctuation
+  const button = document.getElementById("ignore-punctuation-icon")
+  if (button) {
+    button.className = ignorePunctuation ? "trainer-corner-btn active" : "trainer-corner-btn"
+    button.textContent = ".!?"
+    button.setAttribute("aria-pressed", String(ignorePunctuation))
+    button.title = ignorePunctuation
       ? "Ігнорування знаків пунктуації увімкнено"
       : "Ігнорування знаків пунктуації вимкнено"
-    icon.style.backgroundColor = "transparent"
   }
 }
 

@@ -109,11 +109,18 @@
    content (expanded list) to scroll inside the viewport. */
 .save-modal {
   align-items: flex-start;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
 .save-modal .modal-content {
   margin-block: auto;
+}
+
+/* Three buttons in the save modal do not fit on very narrow screens:
+   let them wrap instead of overflowing the modal horizontally. */
+.save-modal .modal-control {
+  flex-wrap: wrap;
 }
 
 /* Heading row: title, selected-sentences counter and the expand/collapse icon */
@@ -210,13 +217,13 @@
 
 .save-selected-panel .sentence-item {
   flex-shrink: 0;
-  cursor: default;
+  cursor: pointer;
   padding: 10px 12px;
   font-size: 15px;
 }
 
 .save-selected-panel .sentence-item:hover {
-  transform: none;
+  transform: translateX(3px);
 }
 
 .save-selected-panel .sentence-text {
@@ -257,7 +264,7 @@
 
 #sentence {
   padding-right: 44px;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 600;
   margin-bottom: 24px;
   min-height: 1.6em;
@@ -290,36 +297,17 @@
   transform: scale(1.05);
 }
 
-#trainerVoiceBtn {
-  right: 12px;
-}
-
-#trainer-repeat-btn {
-  right: 58px;
-}
-
 #ignore-punctuation-icon {
-  position: absolute;
-  top: 12px;
   left: 12px;
-  cursor: pointer;
-  font-weight: 600;
-  letter-spacing: 1px;
-  color: var(--text-muted);
-  transition: all var(--transition);
+  font-size: 12px;
+  letter-spacing: 0;
   user-select: none;
 }
 
-#ignore-punctuation-icon:hover {
-  color: var(--accent);
-  transform: scale(1.05);
-}
-
+/* Only the glyph changes colour when the option is on; the button keeps the
+   same background and border as the other corner buttons. */
 #ignore-punctuation-icon.active {
   color: var(--accent);
-  background: var(--chip-bg);
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
 }
 
 /* Input field */
@@ -345,32 +333,51 @@
   font-weight: 800;
   color: var(--accent);
   line-height: 1;
-  padding-right: 44px;
+  /* The input has 14px left and 62px right padding, so its centred text (and
+     the caret) sits 24px left of the box centre. This indent moves the number
+     onto that same vertical axis: 62 - 14 = 48px. */
+  padding-right: 48px;
 }
 
-/* The row is a grid: the two buttons and the input sit in one row, while the
-   spoken line gets its own second row underneath the input. The buttons stay
-   in the first row, so the line appearing never moves them. */
+/* The input sits on its own line and the action buttons are centred directly
+   underneath it. The spoken line gets a separate row below the buttons, so it
+   never shifts them when the microphone starts. */
 .answer-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   row-gap: 12px;
   width: 100%;
 }
 
-#skip-btn {
-  grid-area: 1 / 1;
-}
-
 .input-column {
-  grid-area: 1 / 2;
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
 }
 
-#hint-btn {
-  grid-area: 1 / 3;
+.action-buttons {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  /* Same axis as the input's centred text/caret (see #sentence-count):
+     (14 - 62) / 2 = -24px. */
+  transform: translateX(-24px);
 }
+
+/* Repeat / voice keep the corner-button look but flow inside the action row. */
+.action-buttons .trainer-corner-btn {
+  position: static;
+  flex: 0 0 auto;
+}
+
+/* Repeat and voice use the same gap as the rest of the row, so they stay
+   distinct while the pair remains centred on the input's text axis. */
 
 .input-wrapper {
   position: relative;
@@ -486,7 +493,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   transition: all var(--transition);
-  min-width: 130px;
+  /* Equal widths keep the repeat/voice pair exactly on the row's centre axis. */
+  min-width: 135px;
   color: var(--text);
   background: var(--bg-elevated-2);
 }
@@ -614,9 +622,9 @@
   }
 }
 
-/* Settings toggle button (corner group, before the repeat button) */
+/* Settings toggle button (top-right corner) */
 #settings-btn {
-  right: 104px;
+  right: 12px;
 }
 
 #settings-btn.active {
@@ -830,17 +838,14 @@
 }
 
 
-/* Column that holds the input box inside the answer row grid. */
-.input-column {
-  min-width: 0;
-}
-
-/* Spoken line under the input (shown only while the microphone is on).
-   Horizontal padding is the same as the input text's (14px left / 62px right,
-   where the mic button sits), so both texts are centred on the same axis. */
+/* Spoken line under the action buttons (shown only while the microphone is
+   on). Horizontal padding is the same as the input text's (14px left / 62px
+   right, where the mic button sits), so both texts are centred on the same
+   axis. */
 .spoken-line {
   display: none;
-  grid-area: 2 / 2;
+  grid-area: 3 / 1;
+  width: 100%;
   min-height: 1.5em;
   padding: 0 62px 0 14px;
   font-size: 26px;
@@ -859,27 +864,33 @@
 }
 
 @media (max-width: 640px) {
-  .answer-row {
-    grid-template-columns: minmax(0, 1fr);
+  .action-buttons {
+    gap: 8px;
   }
 
-  /* One column. The spoken line gets its own row below the buttons, so
-     showing it never pushes them down. */
-  #skip-btn {
-    grid-area: 1 / 1;
-  }
-
-  .input-column {
-    grid-area: 2 / 1;
-  }
-
-  #hint-btn {
-    grid-area: 3 / 1;
+  /* Equal outer buttons keep the repeat/voice pair centred on the input's
+     text axis on narrow screens too. */
+  .action-buttons #skip-btn,
+  .action-buttons #hint-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 109px;
+    padding: 10px 12px;
+    font-size: 14px;
   }
 
   .spoken-line {
-    grid-area: 4 / 1;
     font-size: 20px;
+  }
+}
+
+/* Very narrow screens: a bit less padding/type so the two outer buttons can
+   stay the same width without squeezing their labels. */
+@media (max-width: 360px) {
+  .action-buttons #skip-btn,
+  .action-buttons #hint-btn {
+    padding: 9px 3px;
+    font-size: 12px;
   }
 }
 

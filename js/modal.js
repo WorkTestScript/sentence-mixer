@@ -165,8 +165,10 @@
     if (!panel || !toggle) return
     savePreviewState.open = open
     panel.hidden = !open
+    const label = open ? "Згорнути список" : "Показати вибрані речення"
     toggle.setAttribute("aria-expanded", String(open))
-    toggle.title = open ? "Згорнути список" : "Показати вибрані речення"
+    toggle.setAttribute("aria-label", label)
+    toggle.title = label
   }
 
   function removeSentenceFromSaved(sentence) {
@@ -176,6 +178,28 @@
     saved.splice(index, 1)
     writeStorage(STORAGE_KEYS.saved, saved)
     window.dispatchEvent(new Event("saveSelectedChanged"))
+  }
+
+  // Same translation popup behaviour as a row of the main sentence list:
+  // show the text in the opposite language plus its example.
+  function showSavePreviewTranslation(sentence) {
+    const translationModal = document.getElementById("translationModal")
+    const translationText = document.getElementById("translationText")
+    const translationExampleText = document.getElementById("translationExampleText")
+    const voiceBtn = document.getElementById("voiceBtn")
+    if (!translationModal || !translationText) return
+
+    const oppositeLanguage = savePreviewState.language === "en" ? "ua" : "en"
+    translationText.textContent = sentence[oppositeLanguage] || ""
+
+    if (translationExampleText) {
+      const example = String(sentence.example || "").trim()
+      translationExampleText.textContent = example
+      translationExampleText.style.display = example ? "block" : "none"
+    }
+
+    if (voiceBtn) voiceBtn.style.display = oppositeLanguage === "en" ? "flex" : "none"
+    translationModal.style.display = "flex"
   }
 
   function renderSaveSelectedPreview() {
@@ -239,6 +263,8 @@
       favorite.innerHTML = SAVE_PREVIEW_HEART_ICON
 
       li.append(indexItem, text, voiceButton, favorite)
+
+      li.addEventListener("click", () => showSavePreviewTranslation(sentence))
 
       voiceButton.addEventListener("click", (event) => {
         event.stopPropagation()
