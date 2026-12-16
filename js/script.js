@@ -225,6 +225,51 @@ function hideVoiceFeatures() {
   if (infoRow) infoRow.classList.add('info-row--single')
 }
 
+/* ---------- Dictation into the list's search field ----------
+   The microphone keeps running while the sentence list is open, so speech
+   heard there belongs in #searchInput instead of the trainer's answer field.
+   Only final results are appended, which leaves normal typing and pasting
+   untouched. */
+function getSearchDictationTarget() {
+  const listModal = document.getElementById('listModal')
+  const translationModal = document.getElementById('translationModal')
+  const searchInput = document.getElementById('searchInput')
+  if (!listModal || !searchInput) return null
+  // Route only while the mic is already on and the list is actually visible.
+  if (!voiceInputActive || !isRecording) return null
+  if (getComputedStyle(listModal).display === 'none') return null
+  // The translation modal opens on top of the list; while it is visible speech
+  // keeps its usual trainer handling.
+  if (translationModal && getComputedStyle(translationModal).display !== 'none') return null
+  return searchInput
+}
+
+// Append new final results (skipping ones already handled in this session) and
+// return the dictated text, if any.
+function collectDictatedText(event) {
+  let text = ''
+  for (let i = event.resultIndex; i < event.results.length; i++) {
+    if (!event.results[i].isFinal) continue
+    if (handledCommandResults.has(i)) continue
+    handledCommandResults.add(i)
+    const transcript = event.results[i][0].transcript.trim()
+    if (transcript) text += (text ? ' ' : '') + transcript
+  }
+  return text
+}
+
+function insertDictatedSearchText(input, text) {
+  if (!text) return
+  const current = input.value
+  const separator = current && !/\s$/.test(current) ? ' ' : ''
+  input.value = current + separator + text
+  // Keep the caret after the inserted words so typing can continue there.
+  const end = input.value.length
+  if (input.setSelectionRange) input.setSelectionRange(end, end)
+  // handleSearch() in list.js listens for "input", so the results refresh.
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
 function initSpeechRecognition() {
   if (!isVoiceRecognitionSupported()) {
     console.warn('Speech recognition not supported in this browser')
@@ -279,6 +324,19 @@ function initSpeechRecognition() {
     if (voiceEngineActive) return
     if (Date.now() < ignoreRecognitionUntil) return
     consecutiveNetworkErrors = 0
+
+    // The list is open and the mic is already on: dictated words go into its
+    // search field. Trainer-specific handling (clearing the answer field,
+    // voice commands, hint phrases, checkAnswer) is skipped entirely.
+    const searchDictationTarget = getSearchDictationTarget()
+    if (searchDictationTarget) {
+      // Don't dictate the app's own speech (a sentence read from the list) back
+      // into the search field.
+      if (typeof voiceEngine !== 'undefined' && voiceEngine.isSpeaking?.()) return
+      const dictatedText = collectDictatedText(event)
+      if (dictatedText) insertDictatedSearchText(searchDictationTarget, dictatedText)
+      return
+    }
 
     userInput.value = ""
     inputOverlay.innerHTML = ""
