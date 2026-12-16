@@ -228,8 +228,19 @@ function hideVoiceFeatures() {
 /* ---------- Dictation into the list's search field ----------
    The microphone keeps running while the sentence list is open, so speech
    heard there belongs in #searchInput instead of the trainer's answer field.
-   Only final results are appended, which leaves normal typing and pasting
-   untouched. */
+   Only final results are written, which leaves normal typing and pasting
+   untouched. Pauses longer than a second start a new phrase: the previous
+   dictated phrase is replaced, so search terms don't pile up forever. */
+const SEARCH_DICTATION_REPLACE_MS = 1000
+// The dictation segment currently present in #searchInput: where it starts and
+// the exact text, so the next phrase can replace it without touching text the
+// user typed or pasted.
+let searchDictationInserted = null
+// True once the current utterance began after a long enough pause; consumed by
+// the next final result.
+let searchDictationReplacePending = false
+let lastSearchDictationEventAt = 0
+
 function getSearchDictationTarget() {
   const listModal = document.getElementById('listModal')
   const translationModal = document.getElementById('translationModal')
@@ -258,11 +269,35 @@ function collectDictatedText(event) {
   return text
 }
 
-function insertDictatedSearchText(input, text) {
+function insertDictatedSearchText(input, text, replacePrevious = false) {
   if (!text) return
-  const current = input.value
-  const separator = current && !/\s$/.test(current) ? ' ' : ''
-  input.value = current + separator + text
+  const previous = searchDictationInserted
+  let base = input.value
+
+  if (replacePrevious && previous) {
+    // Remove only the previously dictated segment, keeping user-typed or
+    // pasted text intact.
+    if (base.slice(previous.start, previous.start + previous.text.length) === previous.text) {
+      base = base.slice(0, previous.start) + base.slice(previous.start + previous.text.length)
+    } else if (base.endsWith(previous.text)) {
+      base = base.slice(0, base.length - previous.text.length)
+    }
+    // Removing a phrase can leave stray spaces behind.
+    base = base.replace(/\s{2,}/g, ' ').trim()
+  }
+
+  const separator = base && !/\s$/.test(base) ? ' ' : ''
+  const chunkStart = base.length + separator.length
+  input.value = base + separator + text
+
+  // Keep tracking the whole current phrase (several final chunks in a row
+  // belong to the same phrase), so the next pause replaces all of it.
+  if (!replacePrevious && previous && previous.start + previous.text.length === base.length) {
+    searchDictationInserted = { start: previous.start, text: input.value.slice(previous.start) }
+  } else {
+    searchDictationInserted = { start: chunkStart, text }
+  }
+
   // Keep the caret after the inserted words so typing can continue there.
   const end = input.value.length
   if (input.setSelectionRange) input.setSelectionRange(end, end)
@@ -333,8 +368,20 @@ function initSpeechRecognition() {
       // Don't dictate the app's own speech (a sentence read from the list) back
       // into the search field.
       if (typeof voiceEngine !== 'undefined' && voiceEngine.isSpeaking?.()) return
+
+      // A pause longer than a second starts a new phrase, which replaces the
+      // previous one instead of being appended to it.
+      const now = Date.now()
+      if (now - lastSearchDictationEventAt > SEARCH_DICTATION_REPLACE_MS) {
+        searchDictationReplacePending = true
+      }
+      lastSearchDictationEventAt = now
+
       const dictatedText = collectDictatedText(event)
-      if (dictatedText) insertDictatedSearchText(searchDictationTarget, dictatedText)
+      if (dictatedText) {
+        insertDictatedSearchText(searchDictationTarget, dictatedText, searchDictationReplacePending)
+        searchDictationReplacePending = false
+      }
       return
     }
 

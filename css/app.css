@@ -310,11 +310,16 @@ label {
 .information-modal {
   z-index: 1100;
   pointer-events: none;
+  /* The toast is anchored just under the sticky navbar (the exact offset is
+     measured in modal.js) so it no longer covers the trainer's action buttons
+     in the middle of the screen. */
+  align-items: flex-start;
+  padding-top: 72px;
 }
 
 .information-modal .modal-content {
   max-width: 420px;
-  padding: 18px 24px;
+  padding: 10px 24px;
 }
 
 .information-modal p {

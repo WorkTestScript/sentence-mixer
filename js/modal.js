@@ -58,8 +58,28 @@
     if (!infoModal || !infoText) return
     infoText.innerText = text
     showModal(infoModal)
+    positionInformationModal(infoModal)
     clearTimeout(infoModal._timer)
     infoModal._timer = setTimeout(closeInformationModal, 1200)
+  }
+
+  // The toast used to sit in the middle of the screen, where it covered the
+  // trainer's "Пропустити" / "Підказка" buttons. Anchor it under the sticky
+  // navbar instead, and sit it just above the sentence when the gap is tall
+  // enough so the text stays readable. The navbar height depends on how its
+  // links wrap, so it is measured rather than hard-coded in CSS.
+  function positionInformationModal(infoModal) {
+    const navbar = document.getElementById("navbar")
+    const sentence = document.getElementById("sentence")
+    const content = infoModal.querySelector(".modal-content")
+    const gap = 4
+    const navbarBottom = navbar ? navbar.getBoundingClientRect().bottom : 0
+    let top = navbarBottom + gap
+    if (sentence && content) {
+      const aboveSentence = sentence.getBoundingClientRect().top - content.offsetHeight - gap
+      if (aboveSentence >= top) top = aboveSentence
+    }
+    infoModal.style.paddingTop = `${Math.round(top)}px`
   }
 
   const showSaveModal = () => {
